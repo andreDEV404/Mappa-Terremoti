@@ -1,17 +1,42 @@
 # https://textual.textualize.io/tutorial/
+from textual.containers import Vertical, Horizontal
 from textual.app import App, ComposeResult
-from textual.widgets import Footer, Header, RichLog
+from textual.widgets import Footer, Header, DataTable, Static #, RichLog
 
-from readings import get_events
+from DataTable import Events
 
 class MappaTerremoti(App):
+    CSS = """
+    #map {
+        width: 60%;
+        /* border: */
+    }    
+    #right_col {
+        width: 40%;
+    }
+    Events {
+        height: 65%;
+    }
+    #detail {
+        height: 35%;
+        min-height: 7;
+        border: solid blue;
+        padding: 0 1;
+    }
+    """
+
     BINDINGS = [("d", "toggle_dark", "Toggle dark mode")]
 
     def compose(self) -> ComposeResult:
         """Create child widgets for the app."""
         yield Header()
         yield Footer()
-        yield RichLog()
+        # yield RichLog()
+        with Horizontal():
+            yield Static(id="map")
+            with Vertical(id="right_col"):
+                yield Events()
+                yield Static(id="detail")
 
     def action_toggle_dark(self) -> None:
         """An action to toggle dark mode."""
@@ -19,11 +44,6 @@ class MappaTerremoti(App):
             "textual-dark" if self.theme == "textual-light" else "textual-light"
         )
 
-    def on_mount(self) -> None:
-            log = self.query_one(RichLog)
-            for line in get_events():
-                log.write(line)
 
 if __name__ == "__main__":
-    app = MappaTerremoti()
-    app.run()
+    MappaTerremoti().run()

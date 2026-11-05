@@ -1,42 +1,72 @@
-from textual.app import App, ComposeResult
-from textual.widgets import DataTable
+import requests
 
-from readings import get_events
+from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 
-class TableApp(App):
-    # da capire le proporzioni!
-    # e da fare il riquadro sotto anche
-    CSS = """
-    DataTable {
-        dock: right;
-        width: 50;      /* width in characters */
-        height: 15;     /* height in rows */
+from textual.widgets import DataTable, Static
+
+URL = "https://webservices.ingv.it/fdsnws/event/1/query"
+
+def to_rome_time(utc_string):
+    dt = datetime.fromisoformat(utc_string).replace(tzinfo=timezone.utc)
+    return dt.astimezone(ZoneInfo("Europe/Rome"))
+
+
+def get_events(days=31, min_magnitude=3.0, limit=50):
+    start_time = datetime.now(timezone.utc) - timedelta(days=days)
+    params = {
+        "format": "geojson",
+        "starttime": start_time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "minmagnitude": min_magnitude,
+        "minlatitude": 34.5,
+        "maxlatitude": 48.0,
+        "minlongitude": 5.0,
+        "maxlongitude": 20.0,
+        "limit": limit,
+        "orderby": "time",
     }
-    """
-    
-    def compose(self) -> ComposeResult:
-        yield DataTable()
+    response = requests.get(URL, params=params, timeout=30)
+    if response.status_code == 204:
+        return []
+    response.raise_for_status()
 
+    # returns a dictionary instead of a string
+    events = []
+    for feature in response.json()["features"]:
+        props = feature["properties"]
+        lon, lat, depth = feature["geometry"]["coordinates"]
+        events.append({
+            "time": to_rome_time(props["time"]),
+            "magnitude": props["mag"],
+            "place": props["place"],
+            "lat": lat,
+            "lon": lon,
+            "depth": depth,
+        })
+    return events
+
+class Events(DataTable):
     def on_mount(self) -> None:
-        events = get_events()
-        
-        # ROWS has the same shape as in the docs: header first, then the data rows
-        ROWS = [("Time", "Mag", "Place", "Lat", "Lon", "Depth (km)")]
-        for event in events:
-            ROWS.append((
+        self.cursor_type = "row"
+        self.add_columns("Data e Ora", "Mag.", "Zona", "Lat.", "Lon.", "Prof. (km)")
+        self.events = get_events()
+        for event in get_events():
+            self.add_row(
                 f"{event['time']:%d/%m %H:%M}",
                 f"{event['magnitude']:.1f}",
                 event["place"],
                 f"{event['lat']:.2f}",
                 f"{event['lon']:.2f}",
                 f"{event['depth']:.1f}",
-            ))
+            )
 
-        table = self.query_one(DataTable)
-        table.add_columns(*ROWS[0])
-        table.add_rows(ROWS[1:])
-
-
-app = TableApp()
-if __name__ == "__main__":
-    app.run()
+    def on_data_table_row_highlighted(self, message: DataTable.RowHighlighted) -> None:
+        event = self.events[message.cursor_row]
+        text = (
+            f"Ora:        {event['time']:%d/%m/%Y %H:%M:%S}\n"
+            f"Magnitudo:  {event['magnitude']}\n"
+            f"Luogo:      {event['place']}\n"
+            f"Lat/Lon:    {event['lat']:.2f}, {event['lon']:.2f}\n"
+            f"Profondita': {event['depth']} km"
+        )
+        self.app.query_one("#detail", Static).update(text)
