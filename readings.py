@@ -28,14 +28,17 @@ def get_events(days=31, min_magnitude=3.0, limit=50):
         return []
     response.raise_for_status()
 
-    lines = []
+    # returns a dictionary instead of a string
+    events = []
     for feature in response.json()["features"]:
         props = feature["properties"]
         lon, lat, depth = feature["geometry"]["coordinates"]
-        lines.append(
-            # f"{to_rome_time(props['time']):%d/%m/%Y %H:%M:%S}  "
-      			f"{to_rome_time(props['time']):%d/%m %H:%M} "
-      			f"M{props['mag']}  {props['place']} "
-      			# ({lat:.1f}, {lon:.2f})  | tolte dalla funzione base, andranno richiamate per gli epicentri della mappa ASCII
-        )
-    return lines
+        events.append({
+            "time": to_rome_time(props["time"]),
+            "magnitude": props["mag"],
+            "place": props["place"],
+            "lat": lat,
+            "lon": lon,
+            "depth": depth,
+        })
+    return events
