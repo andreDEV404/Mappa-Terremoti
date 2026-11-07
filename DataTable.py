@@ -30,7 +30,6 @@ def get_events(days=31, min_magnitude=3.0, limit=50):
         return []
     response.raise_for_status()
 
-    # returns a dictionary instead of a string
     events = []
     for feature in response.json()["features"]:
         props = feature["properties"]
@@ -48,25 +47,22 @@ def get_events(days=31, min_magnitude=3.0, limit=50):
 class Events(DataTable):
     def on_mount(self) -> None:
         self.cursor_type = "row"
-        self.add_columns("Data e Ora", "Mag.", "Zona", "Lat.", "Lon.", "Prof. (km)")
+        self.add_columns("Data e Ora", "Mag.", "Zona")
         self.events = get_events()
         for event in get_events():
             self.add_row(
                 f"{event['time']:%d/%m %H:%M}",
                 f"{event['magnitude']:.1f}",
                 event["place"],
-                f"{event['lat']:.2f}",
-                f"{event['lon']:.2f}",
-                f"{event['depth']:.1f}",
             )
 
     def on_data_table_row_highlighted(self, message: DataTable.RowHighlighted) -> None:
         event = self.events[message.cursor_row]
         text = (
-            f"Ora:        {event['time']:%d/%m/%Y %H:%M:%S}\n"
-            f"Magnitudo:  {event['magnitude']}\n"
-            f"Luogo:      {event['place']}\n"
-            f"Lat/Lon:    {event['lat']:.2f}, {event['lon']:.2f}\n"
+            f"Data e Ora:  {event['time']:%d/%m/%Y %H:%M:%S}\n"
+            f"Magnitudo:   {event['magnitude']}\n"
+            f"Zona:        {event['place']}\n"
+            f"Lat/Lon:     {event['lat']:.2f}, {event['lon']:.2f}\n"
             f"Profondita': {event['depth']} km"
         )
         self.app.query_one("#detail", Static).update(text)

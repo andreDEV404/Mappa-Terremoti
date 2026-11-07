@@ -1,0 +1,5 @@
+con province:
+	https://datahub.io/core/geo-ne-admin1
+
+senza:
+	https://datahub.io/core/geo-countries
