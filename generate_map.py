@@ -82,11 +82,13 @@ class BrailleCanvas:
         self.cols, self.rows = cols, rows
         self.bits = [[0] * cols for _ in range(rows)]
         self.colors = [[None] * cols for _ in range(rows)]
+        self.marks = {}  # (cell_x, cell_y) -> (character, color key)
 
     def copy(self):
         other = BrailleCanvas(self.cols, self.rows)
         other.bits = [row[:] for row in self.bits]
         other.colors = [row[:] for row in self.colors]
+        other.marks = dict(self.marks)
         return other
 
     def set(self, x, y, color):
@@ -114,19 +116,21 @@ class BrailleCanvas:
                 err += dx
                 y0 += sy
 
-    def block(self, cx, cy, side, color):
-        """Filled square of `side` pixels centered on (cx, cy)."""
-        start = side // 2
-        for dy in range(side):
-            for dx in range(side):
-                self.set(cx - start + dx, cy - start + dy, color)
+    def mark(self, x, y, char, color):
+        """Put a whole character on the cell containing pixel (x, y)."""
+        cx, cy = x // 2, y // 4
+        if 0 <= cx < self.cols and 0 <= cy < self.rows:
+            self.marks[(cx, cy)] = (char, color)
 
     def to_text(self, styles):
         text = Text(no_wrap=True, overflow="crop")
         for y in range(self.rows):
             for x in range(self.cols):
                 bits = self.bits[y][x]
-                if bits:
+                if (x, y) in self.marks:
+                    char, color = self.marks[(x, y)]
+                    text.append(char, style=styles.get(color))
+                elif bits:
                     text.append(chr(0x2800 + bits), style=styles.get(self.colors[y][x]))
                 else:
                     text.append(" ")
@@ -135,13 +139,13 @@ class BrailleCanvas:
         return text
 
 
-def quake_side(magnitude):
-    """Marker size in pixels, growing with magnitude."""
+def quake_char(magnitude):
+    """Circle character for a quake, bigger for stronger ones."""
     if magnitude < 3.5:
-        return 2
+        return "•"
     if magnitude < 4.5:
-        return 3
-    return 5
+        return "●"
+    return "◉"
 
 
 class ItalyMap(Widget):
@@ -200,9 +204,9 @@ class ItalyMap(Widget):
         self._selected = index
         self.refresh()
 
-    def _style(self, component):
+    def _style(self, component, bold=False):
         color = self.get_component_rich_style(component, partial=True).color
-        return Style(color=color)
+        return Style(color=color, bold=bold)
 
     def _rebuild(self, cols, rows):
         width, height = cols * 2, rows * 4
@@ -230,19 +234,22 @@ class ItalyMap(Widget):
             self._rebuild(cols, rows)
 
         canvas = self._base.copy()
-        for i, event in enumerate(self._events):
+        # weakest first, so the strongest quake wins when several share a cell
+        order = sorted(range(len(self._events)), key=lambda i: self._events[i]["magnitude"])
+        for i in order:
             if i == self._selected:
                 continue
+            event = self._events[i]
             x, y = self._projection(event["lon"], event["lat"])
-            canvas.block(x, y, quake_side(event["magnitude"]), QUAKE)
+            canvas.mark(x, y, quake_char(event["magnitude"]), QUAKE)
         if self._selected is not None and self._selected < len(self._events):
             event = self._events[self._selected]
             x, y = self._projection(event["lon"], event["lat"])
-            canvas.block(x, y, quake_side(event["magnitude"]) + 2, SELECTED)
+            canvas.mark(x, y, "◉", SELECTED)
 
         styles = {
             LAND: self._style("italymap--land"),
             QUAKE: self._style("italymap--quake"),
-            SELECTED: self._style("italymap--selected"),
+            SELECTED: self._style("italymap--selected", bold=True),
         }
         return canvas.to_text(styles)
