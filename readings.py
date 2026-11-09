@@ -5,6 +5,8 @@ from zoneinfo import ZoneInfo
 
 from textual.widgets import DataTable, Static
 
+from generate_map import ItalyMap
+
 URL = "https://webservices.ingv.it/fdsnws/event/1/query"
 
 def to_rome_time(utc_string):
@@ -55,6 +57,12 @@ class Events(DataTable):
                 f"{event['magnitude']:.1f}",
                 event["place"],
             )
+        self.call_after_refresh(self._send_to_map)
+
+    def _send_to_map(self) -> None:
+        for quake_map in self.app.query(ItalyMap):
+            quake_map.set_events(self.events)
+            quake_map.select(self.cursor_row)
 
     def on_data_table_row_highlighted(self, message: DataTable.RowHighlighted) -> None:
         event = self.events[message.cursor_row]
@@ -66,3 +74,5 @@ class Events(DataTable):
             f"Profondita': {event['depth']} km"
         )
         self.app.query_one("#detail", Static).update(text)
+        for quake_map in self.app.query(ItalyMap):
+            quake_map.select(message.cursor_row)
