@@ -1,10 +1,11 @@
 # https://textual.textualize.io/tutorial/
 from textual.containers import Vertical, Horizontal
 from textual.app import App, ComposeResult
-from textual.widgets import Footer, Header, Static #, RichLog
+from textual.widgets import Footer, Header, Static
 
 from readings import Events
 from generate_map import ItalyMap
+from filters import FilterScreen
 
 class MappaTerremoti(App):
     CSS = """
@@ -28,22 +29,33 @@ class MappaTerremoti(App):
     }
     """
 
-    BINDINGS = [("d", "toggle_dark", "Toggle dark mode")]
+    BINDINGS = [
+        ("r", "refresh_data", "Ricarica"),
+        ("f", "filters", "Filtri")
+    ]
 
     def compose(self) -> ComposeResult:
         yield Header()
         yield Footer()
-        # yield RichLog()
         with Horizontal():
             yield ItalyMap(id="map")
             with Vertical(id="right_col"):
                 yield Events()
                 yield Static(id="detail")
 
-    def action_toggle_dark(self) -> None:
-        self.theme = (
-            "textual-dark" if self.theme == "textual-light" else "textual-light"
-        )
+    def action_refresh_data(self) -> None:
+        self.query_one(Events).refresh_events()
+
+    def action_filters(self) -> None:
+        events = self.query_one(Events)
+        self.push_screen(FilterScreen(events.filters), self.apply_filters)
+
+    def apply_filters(self, result) -> None:
+        if result is None:   # if you press 'Esc'
+            return
+        events = self.query_one(Events)
+        events.filters = result
+        events.refresh_events()
 
 
 if __name__ == "__main__":

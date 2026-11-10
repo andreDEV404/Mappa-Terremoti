@@ -21,8 +21,8 @@ from textual.widget import Widget
 GEOJSON = Path(__file__).with_name("map_with_regions.geojson")
 
 # Area shown on the map (covers Sardinia, Sicily, Lampedusa, the Alps).
-LON_MIN, LON_MAX = 5.0, 20.0 # 6.6, 18.6
-LAT_MIN, LAT_MAX = 34.5, 48.0 # 35.4, 47.1
+LON_MIN, LON_MAX = 6.6, 18.5
+LAT_MIN, LAT_MAX = 35.5, 47.1
 
 # Color keys; the real colors come from the CSS component classes below.
 LAND, QUAKE, SELECTED = "land", "quake", "selected"

@@ -3,29 +3,31 @@ import requests
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 
+from textual import work
 from textual.widgets import DataTable, Static
 
 from generate_map import ItalyMap
 
 URL = "https://webservices.ingv.it/fdsnws/event/1/query"
+DEFAULT_FILTERS = {"days": 31, "min_magnitude": 2.0, "limit": 200, "orderby": "time"}
 
 def to_rome_time(utc_string):
     dt = datetime.fromisoformat(utc_string).replace(tzinfo=timezone.utc)
     return dt.astimezone(ZoneInfo("Europe/Rome"))
 
 
-def get_events(days=31, min_magnitude=3.0, limit=50):
+def get_events(days=31, min_magnitude=2.0, limit=200, orderby="time"):
     start_time = datetime.now(timezone.utc) - timedelta(days=days)
     params = {
         "format": "geojson",
         "starttime": start_time.strftime("%Y-%m-%dT%H:%M:%S"),
         "minmagnitude": min_magnitude,
-        "minlatitude": 34.5,
-        "maxlatitude": 48.0,
-        "minlongitude": 5.0,
-        "maxlongitude": 20.0,
+        "minlatitude": 35.5,
+        "maxlatitude": 47.1,
+        "minlongitude": 6.6,
+        "maxlongitude": 18.5,
         "limit": limit,
-        "orderby": "time",
+        "orderby": orderby
     }
     response = requests.get(URL, params=params, timeout=30)
     if response.status_code == 204:
@@ -50,21 +52,44 @@ class Events(DataTable):
     def on_mount(self) -> None:
         self.cursor_type = "row"
         self.add_columns("Data e Ora", "Mag.", "Zona")
-        self.events = get_events()
-        for event in get_events():
+        self.events = []
+        self.filters = dict(DEFAULT_FILTERS)
+        self.refresh_events()
+
+    @work(thread=True, exclusive=True)
+    def refresh_events(self) -> None:
+        self.app.call_from_thread(self._set_detail, "Caricamento...")
+        try:
+            events = get_events(**self.filters)
+        except Exception as error:
+            response = getattr(error, "response", None)
+            message = response.text[:300] if response is not None else str(error)[:300]
+            self.app.call_from_thread(self._set_detail, f"Errore:\n{message}")
+            return
+        self.app.call_from_thread(self._show_events, events)
+
+    def _set_detail(self, text: str) -> None:
+        self.app.query_one("#detail", Static).update(text)
+
+    def _show_events(self, events) -> None:
+        self.events = events
+        self.clear()  # clears the rows, keeps the colums
+        for event in events:
             self.add_row(
                 f"{event['time']:%d/%m %H:%M}",
                 f"{event['magnitude']:.1f}",
                 event["place"],
             )
-        self.call_after_refresh(self._send_to_map)
-
-    def _send_to_map(self) -> None:
         for quake_map in self.app.query(ItalyMap):
-            quake_map.set_events(self.events)
-            quake_map.select(self.cursor_row)
+            quake_map.set_events(events)
+            quake_map.select(0 if events else None)
+        if not events:
+            self.app.query_one("#detail", Static).update("Nessun evento trovato")
+        self.app.notify("Dati aggiornati")
 
     def on_data_table_row_highlighted(self, message: DataTable.RowHighlighted) -> None:
+        if message.cursor_row >= len(self.events):
+            return
         event = self.events[message.cursor_row]
         text = (
             f"Data e Ora:  {event['time']:%d/%m/%Y %H:%M:%S}\n"
