@@ -134,9 +134,9 @@ class FilterScreen(ModalScreen[Optional[dict]]):
         except ValueError:
             self.app.notify("Valori non validi", severity="error")
             return
-        if not (1 <= days <= 365 and 0 <= magnitude <= 9 and 1 <= limit <= 1000):
+        if not (1 <= days <= 183 and 2 <= magnitude <= 10 and 1 <= limit <= 1200):
             self.app.notify(
-                "Giorni 1-365, magnitudo 0-9, eventi 1-1000", severity="warning"
+                "Giorni 1-183, magnitudo 2-10, eventi 1-1200", severity="warning"
             )
             return
         by_magnitude = self.query_one("#by_magnitude", SwitchWithLabel).value

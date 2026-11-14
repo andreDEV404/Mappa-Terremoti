@@ -12,6 +12,7 @@ class MappaTerremoti(App):
     #map {
         width: 60%;
         height: 100%;
+        background: $surface;
         border: $primary tall;
     }    
     #right_col {
@@ -19,13 +20,18 @@ class MappaTerremoti(App):
     }
     Events {
         height: 65%;
+        border: $primary tall;
     }
-    #detail {
+    #detail_box {
         height: 35%;
         min-height: 7;
+        background: $surface;
+        border: $primary tall;
+    }
+    #detail {
+        height: 100%;
         padding: 0 1;
         color: $foreground;
-        border: $primary tall;
     }
     """
 
@@ -41,7 +47,8 @@ class MappaTerremoti(App):
             yield ItalyMap(id="map")
             with Vertical(id="right_col"):
                 yield Events()
-                yield Static(id="detail")
+                with Vertical(id="detail_box"):
+                    yield Static(id="detail")
 
     def action_refresh_data(self) -> None:
         self.query_one(Events).refresh_events()

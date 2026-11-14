@@ -58,7 +58,7 @@ class Events(DataTable):
 
     @work(thread=True, exclusive=True)
     def refresh_events(self) -> None:
-        self.app.call_from_thread(self._set_detail, "Caricamento...")
+        self.app.call_from_thread(self._set_loading, True)
         try:
             events = get_events(**self.filters)
         except Exception as error:
@@ -66,7 +66,12 @@ class Events(DataTable):
             message = response.text[:300] if response is not None else str(error)[:300]
             self.app.call_from_thread(self._set_detail, f"Errore:\n{message}")
             return
+        finally:
+            self.app.call_from_thread(self._set_loading, False)
         self.app.call_from_thread(self._show_events, events)
+
+    def _set_loading(self, loading: bool) -> None:
+        self.app.query_one("#detail", Static).loading = loading
 
     def _set_detail(self, text: str) -> None:
         self.app.query_one("#detail", Static).update(text)

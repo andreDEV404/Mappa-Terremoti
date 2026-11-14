@@ -139,13 +139,13 @@ class BrailleCanvas:
         return text
 
 
+QUAKE_GLYPHS = "·•●◉"          # smallest to largest
+MAG_MIN, MAG_MAX = 2.0, 6.0    # magnitude range mapped onto the glyphs
+
 def quake_char(magnitude):
-    """Circle character for a quake, bigger for stronger ones."""
-    if magnitude < 3.5:
-        return "•"
-    if magnitude < 4.5:
-        return "●"
-    return "◉"
+    percent = (magnitude - MAG_MIN) / (MAG_MAX - MAG_MIN)
+    percent = max(0.0, min(1.0, percent))
+    return QUAKE_GLYPHS[round(percent * (len(QUAKE_GLYPHS) - 1))]
 
 
 class ItalyMap(Widget):
