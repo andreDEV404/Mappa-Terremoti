@@ -10,15 +10,15 @@ from filters import FilterScreen
 
 matrix_theme = Theme(
     name="matrix",
-    primary="#00ff00",       # Bright terminal green
-    secondary="#008f11",     # Darker digital green
-    accent="#00ff66",        # Neon green accent
-    foreground="#00ff41",    # Classic matrix green text
-    background="#0d0d0d",    # Near-black terminal background
+    primary="#00ff00",
+    secondary="#008f11",
+    accent="#00ff66",
+    foreground="#00ff41",
+    background="#0d0d0d",
     success="#00ff00",
     warning="#ffff00",
     error="#ff0033",
-    surface="#141414",       # Slightly lighter black for boxes/panels
+    surface="#141414",
     panel="#1a1a1a",
     dark=True,
 )   
