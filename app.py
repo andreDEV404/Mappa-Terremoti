@@ -59,9 +59,8 @@ class MappaTerremoti(App):
         ("0", "reset_view", "Reset Zoom"),
     ]
 
-    def __init__(self, *args, **kwargs) -> None:
-            super().__init__(*args, **kwargs)
-            self.register_theme(matrix_theme)
+    def on_mount(self) -> None:
+        self.register_theme(matrix_theme)
     
     def action_zoom_in(self) -> None:
         self.query_one(ItalyMap).zoom_in()
