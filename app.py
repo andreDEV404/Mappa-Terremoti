@@ -2,10 +2,26 @@
 from textual.containers import Vertical, Horizontal
 from textual.app import App, ComposeResult
 from textual.widgets import Footer, Header, Static
+from textual.theme import Theme
 
 from readings import Events
 from generate_map import ItalyMap
 from filters import FilterScreen
+
+matrix_theme = Theme(
+    name="matrix",
+    primary="#00ff00",       # Bright terminal green
+    secondary="#008f11",     # Darker digital green
+    accent="#00ff66",        # Neon green accent
+    foreground="#00ff41",    # Classic matrix green text
+    background="#0d0d0d",    # Near-black terminal background
+    success="#00ff00",
+    warning="#ffff00",
+    error="#ff0033",
+    surface="#141414",       # Slightly lighter black for boxes/panels
+    panel="#1a1a1a",
+    dark=True,
+)   
 
 class MappaTerremoti(App):
     CSS = """
@@ -43,6 +59,10 @@ class MappaTerremoti(App):
         ("0", "reset_view", "Reset Zoom"),
     ]
 
+    def __init__(self, *args, **kwargs) -> None:
+            super().__init__(*args, **kwargs)
+            self.register_theme(matrix_theme)
+    
     def action_zoom_in(self) -> None:
         self.query_one(ItalyMap).zoom_in()
 
