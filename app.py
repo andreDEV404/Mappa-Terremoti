@@ -37,8 +37,20 @@ class MappaTerremoti(App):
 
     BINDINGS = [
         ("r", "refresh_data", "Ricarica"),
-        ("f", "filters", "Filtri")
+        ("f", "filters", "Filtri"),
+        ("plus,equal_sign", "zoom_in", "Zoom In"),
+        ("minus", "zoom_out", "Zoom Out"),
+        ("0", "reset_view", "Reset Zoom"),
     ]
+
+    def action_zoom_in(self) -> None:
+        self.query_one(ItalyMap).zoom_in()
+
+    def action_zoom_out(self) -> None:
+        self.query_one(ItalyMap).zoom_out()
+
+    def action_reset_view(self) -> None:
+        self.query_one(ItalyMap).reset_view()
 
     def compose(self) -> ComposeResult:
         yield Header()
