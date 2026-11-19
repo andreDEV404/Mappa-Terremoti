@@ -61,6 +61,9 @@ class MappaTerremoti(App):
 
     def on_mount(self) -> None:
         self.register_theme(matrix_theme)
+
+    def on_italy_map_quake_clicked(self, message: ItalyMap.QuakeClicked) -> None:
+        self.query_one(Events).move_cursor(row=message.index)
     
     def action_zoom_in(self) -> None:
         self.query_one(ItalyMap).zoom_in()

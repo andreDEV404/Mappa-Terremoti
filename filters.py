@@ -105,6 +105,7 @@ class FilterScreen(ModalScreen[Optional[dict]]):
     def __init__(self, current: dict) -> None:
         super().__init__()
         self.current = current
+        self._closing = False
 
     def compose(self) -> ComposeResult:
         with Vertical(id="dialog"):
@@ -117,16 +118,26 @@ class FilterScreen(ModalScreen[Optional[dict]]):
                 self.current["orderby"].startswith("magnitude"),
                 id="by_magnitude",
             )
-            # yield Label("Switch: acceso = più forti prima, spento = più recenti prima", classes="hint")
+            yield SwitchWithLabel(
+                "↓/↑",
+                self.current["ascending"],
+                id="ascending",
+            )
             yield Label("Invio: applica\tEsc: annulla", classes="hint")
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
+        event.stop() # avoids conflicts for the 'Enter'
         self.action_apply()
 
     def action_cancel(self) -> None:
+        if self._closing:
+            return
+        self._closing = True
         self.dismiss(None)
 
     def action_apply(self) -> None:
+        if self._closing:
+            return
         try:
             days = int(self.query_one("#days", InputWithLabel).value)
             magnitude = float(self.query_one("#magnitude", InputWithLabel).value.replace(",", "."))
@@ -140,9 +151,12 @@ class FilterScreen(ModalScreen[Optional[dict]]):
             )
             return
         by_magnitude = self.query_one("#by_magnitude", SwitchWithLabel).value
+        ascending = self.query_one("#ascending", SwitchWithLabel).value
+        self._closing = True
         self.dismiss({
             "days": days,
             "min_magnitude": magnitude,
             "limit": limit,
             "orderby": "magnitude" if by_magnitude else "time",
+            "ascending": ascending,
         })

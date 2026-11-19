@@ -9,14 +9,13 @@ from textual.widgets import DataTable, Static
 from generate_map import ItalyMap
 
 URL = "https://webservices.ingv.it/fdsnws/event/1/query"
-DEFAULT_FILTERS = {"days": 31, "min_magnitude": 2.0, "limit": 200, "orderby": "time"}
-
+DEFAULT_FILTERS = {"days": 31, "min_magnitude": 2.0, "limit": 200, "orderby": "time", "ascending": False}
 def to_rome_time(utc_string):
     dt = datetime.fromisoformat(utc_string).replace(tzinfo=timezone.utc)
     return dt.astimezone(ZoneInfo("Europe/Rome"))
 
 
-def get_events(days=31, min_magnitude=2.0, limit=200, orderby="time"):
+def get_events(days=31, min_magnitude=2.0, limit=200, orderby="time", ascending=False):
     start_time = datetime.now(timezone.utc) - timedelta(days=days)
     params = {
         "format": "geojson",
@@ -46,6 +45,8 @@ def get_events(days=31, min_magnitude=2.0, limit=200, orderby="time"):
             "lon": lon,
             "depth": depth,
         })
+    if ascending:
+        events.reverse()
     return events
 
 class Events(DataTable):

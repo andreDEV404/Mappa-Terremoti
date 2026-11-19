@@ -19,6 +19,7 @@ from pathlib import Path
 from rich.style import Style
 from rich.text import Text
 from textual.widget import Widget
+from textual.message import Message
 
 # Put your file next to this script (or pass another path to ItalyMap).
 GEOJSON = Path(__file__).with_name("map_with_regions.geojson")
@@ -227,6 +228,12 @@ class ItalyMap(Widget):
 
     COMPONENT_CLASSES = {"italymap--land", "italymap--quake", "italymap--selected"}
 
+    class QuakeClicked(Message):
+        """Posted when a quake is clicked on the map."""
+        def __init__(self, index: int) -> None:
+            super().__init__()
+            self.index = index
+
     DEFAULT_CSS = """
     ItalyMap {
         width: 100%;
@@ -255,6 +262,7 @@ class ItalyMap(Widget):
         self._zoom = 1.0
         self._cx, self._cy = CENTER_X, CENTER_Y
         self._drag_last = None
+        self._moved = False
         lines = []
         try:
             with open(geojson, encoding="utf-8") as f:
@@ -384,6 +392,7 @@ class ItalyMap(Widget):
         if event.button == 1:
             self.capture_mouse()
             self._drag_last = (event.x, event.y)
+            self._moved = False
 
     def on_mouse_move(self, event):
         if self._drag_last is None:
@@ -391,6 +400,7 @@ class ItalyMap(Widget):
         dx = event.x - self._drag_last[0]
         dy = event.y - self._drag_last[1]
         if dx or dy:
+            self._moved = True
             self._drag_last = (event.x, event.y)
             self._pan(dx, dy)
 
@@ -398,6 +408,21 @@ class ItalyMap(Widget):
         if self._drag_last is not None:
             self.release_mouse()
             self._drag_last = None
+            if not self._moved:
+                self._click(event)
+
+    def _click(self, event):
+        pixel = self._pointer_pixel(event)
+        if pixel is None or self._projection is None:
+            return
+        best, best_dist = None, 6.0     # tolerance in Braille pixels
+        for i, quake in enumerate(self._events):
+            x, y = self._projection(quake["lon"], quake["lat"])
+            dist = math.hypot(x - pixel[0], y - pixel[1])
+            if dist < best_dist:
+                best, best_dist = i, dist
+        if best is not None:
+            self.post_message(self.QuakeClicked(best))
 
     # ----- drawing -----
 
