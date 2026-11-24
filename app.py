@@ -61,7 +61,7 @@ class MappaTerremoti(App):
 
     def on_mount(self) -> None:
         self.register_theme(matrix_theme)
-
+    
     def on_italy_map_quake_clicked(self, message: ItalyMap.QuakeClicked) -> None:
         self.query_one(Events).move_cursor(row=message.index)
     
@@ -85,7 +85,7 @@ class MappaTerremoti(App):
                     yield Static(id="detail")
 
     def action_refresh_data(self) -> None:
-        self.query_one(Events).refresh_events()
+        sself.query_one(Events).refresh_events()
 
     def action_filters(self) -> None:
         events = self.query_one(Events)

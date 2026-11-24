@@ -2,7 +2,7 @@
 from typing import Optional
 
 from textual.app import ComposeResult
-from textual.containers import Vertical
+from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
 from textual.widget import Widget
 from textual.widgets import Input, Label, Switch
@@ -84,7 +84,7 @@ class FilterScreen(ModalScreen[Optional[dict]]):
         align: center middle;
     }
     FilterScreen #dialog {
-        width: 46;
+        width: 50;
         height: auto;
         padding: 0 1;
         border: thick $primary;
@@ -100,12 +100,25 @@ class FilterScreen(ModalScreen[Optional[dict]]):
         text-align: center;
         color: $text-muted;
     }
+
+    FilterScreen #switches {
+        height: auto;
+    }
+    FilterScreen #by_magnitude {
+        width: 28;
+    }
+    FilterScreen #ascending {
+        width: 1fr;
+    }
+    FilterScreen #ascending Label {
+        width: 6;
+    }
     """
 
     def __init__(self, current: dict) -> None:
         super().__init__()
         self.current = current
-        self._closing = False
+        self._dismissed = False
 
     def compose(self) -> ComposeResult:
         with Vertical(id="dialog"):
@@ -113,16 +126,17 @@ class FilterScreen(ModalScreen[Optional[dict]]):
             yield InputWithLabel("Giorni", str(self.current["days"]), "integer", id="days")
             yield InputWithLabel("Magnitudo minima", str(self.current["min_magnitude"]), id="magnitude")
             yield InputWithLabel("Max eventi", str(self.current["limit"]), "integer", id="limit")
-            yield SwitchWithLabel(
-                "ordina per: tempo/mag.",
-                self.current["orderby"].startswith("magnitude"),
-                id="by_magnitude",
-            )
-            yield SwitchWithLabel(
-                "↓/↑",
-                self.current["ascending"],
-                id="ascending",
-            )
+            with Horizontal(id="switches"):
+                yield SwitchWithLabel(
+                    "ordina per: tempo/mag.",
+                    self.current["orderby"].startswith("magnitude"),
+                    id="by_magnitude",
+                )
+                yield SwitchWithLabel(
+                    "↑/↓",
+                    self.current["ascending"],
+                    id="ascending",
+                )
             yield Label("Invio: applica\tEsc: annulla", classes="hint")
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
@@ -130,13 +144,13 @@ class FilterScreen(ModalScreen[Optional[dict]]):
         self.action_apply()
 
     def action_cancel(self) -> None:
-        if self._closing:
+        if self._dismissed:
             return
-        self._closing = True
+        self._dismissed = True
         self.dismiss(None)
 
     def action_apply(self) -> None:
-        if self._closing:
+        if self._dismissed:
             return
         try:
             days = int(self.query_one("#days", InputWithLabel).value)
@@ -152,7 +166,7 @@ class FilterScreen(ModalScreen[Optional[dict]]):
             return
         by_magnitude = self.query_one("#by_magnitude", SwitchWithLabel).value
         ascending = self.query_one("#ascending", SwitchWithLabel).value
-        self._closing = True
+        self._dismissed = True
         self.dismiss({
             "days": days,
             "min_magnitude": magnitude,
