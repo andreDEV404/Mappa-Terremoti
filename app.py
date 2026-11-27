@@ -85,7 +85,7 @@ class MappaTerremoti(App):
                     yield Static(id="detail")
 
     def action_refresh_data(self) -> None:
-        sself.query_one(Events).refresh_events()
+        self.query_one(Events).refresh_events()
 
     def action_filters(self) -> None:
         events = self.query_one(Events)

@@ -98,7 +98,7 @@ class FilterScreen(ModalScreen[Optional[dict]]):
     FilterScreen .hint {
         width: 100%;
         text-align: center;
-        color: $text-muted;
+        color: $foreground 70%;
     }
 
     FilterScreen #switches {
